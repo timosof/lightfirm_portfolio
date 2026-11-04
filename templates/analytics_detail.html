@@ -4,70 +4,176 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ project.title }} - Lightfirm Analytics</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=24">
-    <link rel="icon" type="image/jpeg" href="/static/images/me.jpeg">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=26">
+    <link rel="icon" href="data:;base64,iVBORw0KGgo=">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+      .detail-container{max-width:1300px;margin:0 auto;padding:20px}
+      .filter-bar{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0;padding:12px;background:#111;border:1px solid #222;border-radius:12px}
+      .filter-bar select{background:#0a0a12;color:#fff;border:1px solid #333;padding:10px 12px;border-radius:8px;min-width:130px;font-size:14px;flex:1 1 auto}
+      .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin:20px 0}
+      .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+      .chart-box{background:#111;border:1px solid #222;border-radius:12px;padding:15px}
+      .main-image-wrap{width:100%;display:flex;justify-content:center;background:transparent;border:1px solid transparent;border-radius:16px;margin:20px 0;padding:10px}
+      .main-image-wrap img{max-width:100%;width:auto;height:auto;max-height:700px;object-fit:contain;border-radius:12px;cursor:zoom-in;background:transparent}
+      /* Insights bullet styling */
+      .insights-list{list-style:none;padding:0;margin:10px 0}
+      .insights-list li{position:relative;padding-left:28px;margin:12px 0;color:#ccc;line-height:1.6;font-size:14px}
+      .insights-list li::before{content:'•';position:absolute;left:0;top:0;color:#00ff88;font-size:20px;line-height:1.2;font-weight:800}
+      .insights-list li strong{color:#fff}
+      /* Auto-detect info mobile */
+      .auto-detect-box{background:#0f0f0f;border:1px solid #222;border-radius:10px;padding:12px;margin:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+      .auto-detect-tag{background:#1a1a2e;border:1px solid #333;padding:4px 10px;border-radius:20px;font-size:11px;color:#888}
+      .auto-detect-tag.numeric{color:#00ff88;border-color:#00ff88}
+      .auto-detect-tag.filter{color:#60a5fa;border-color:#60a5fa}
+      @media(max-width:768px){
+        .detail-container{padding:12px}
+        .detail-title{font-size:26px !important}
+        .main-image-wrap img{max-height:420px}
+        .filter-bar{gap:8px;padding:10px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+        .filter-bar::-webkit-scrollbar{display:none}
+        .filter-bar select{min-width:125px;font-size:13px;padding:9px 10px;flex:0 0 auto}
+        .filter-bar button{flex:0 0 auto;white-space:nowrap;padding:9px 14px !important;font-size:13px}
+        .kpi-grid{grid-template-columns:1fr 1fr;gap:10px}
+        .kpi-grid div{padding:14px !important}
+        .kpi-grid h4{font-size:10px !important}
+        .kpi-grid p{font-size:18px !important}
+        .charts-grid{grid-template-columns:1fr;gap:14px}
+        .chart-box{padding:10px}
+        #liveData{font-size:11px;max-height:300px}
+        .live-box{padding:14px !important}
+        .insights-list li{font-size:13px;padding-left:24px}
+        .auto-detect-box{padding:10px;gap:6px}
+        .auto-detect-tag{font-size:10px;padding:3px 8px}
+        #status{font-size:11px !important}
+      }
+      @media(max-width:480px){
+        .detail-title{font-size:22px !important}
+        .kpi-grid p{font-size:16px !important}
+        .filter-bar select{min-width:110px;font-size:12px}
+      }
+    </style>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="logo">LIGHTFIRM</div>
-        <div class="nav-links"><a href="/analytics">← Back to Analytics</a></div>
-    </nav>
-
-    <div style="max-width:1300px;margin:0 auto;padding:20px">
-        <a href="/analytics" style="color:#888;text-decoration:none">← Back</a>
-        <h1 style="font-size:42px;margin-top:15px">{{ project.title }}</h1>
-        <div style="margin:15px 0">
+    <nav class="navbar"><div class="logo">LIGHTFIRM</div><div class="nav-links"><a href="/analytics">← Back</a></div></nav>
+    <div class="detail-container">
+        <a href="/analytics" style="color:#888;text-decoration:none;font-size:14px">← Back to Analytics</a>
+        <h1 class="detail-title" style="font-size:42px;margin-top:12px;font-weight:800">{{ project.title }}</h1>
+        <div style="margin:12px 0;display:flex;flex-wrap:wrap;gap:6px">
             {% for t in project.tools.split(',') %}
-            <span style="background:#111;border:1px solid #333;padding:6px 12px;border-radius:20px;font-size:12px;color:#00ff88;margin-right:6px">{{ t.strip() }}</span>
+            <span style="background:#111;border:1px solid #333;padding:6px 12px;border-radius:20px;font-size:11px;color:#00ff88">{{ t.strip() }}</span>
             {% endfor %}
         </div>
-
-        <!-- ORIGINAL SIZE - MAINTAIN LIKE BEFORE -->
-        <div style="width:100%;display:flex;justify-content:center;background:transparent;border:1px solid transparent;border-radius:16px;margin:20px 0;padding:10px">
-            <img src="{{ project.image_url }}" id="mainImage" style="max-width:100%;width:auto;height:auto;max-height:700px;object-fit:contain;border-radius:12px;cursor:zoom-in;background:transparent" title="Click to view full original">
+        <div class="main-image-wrap">
+            <img src="{{ project.image_url }}" id="mainImage" alt="{{ project.title }}" title="Tap to view full">
         </div>
-
-        <div style="background:#111;border:1px solid #222;border-radius:16px;padding:20px">
-            <h3>📊 Project Overview</h3>
-            <p style="color:#aaa;line-height:1.7">{{ project.description or '' }}</p>
-            {% if project.insights %}<h3 style="margin-top:15px">💡 Insights</h3><p style="color:#ccc;white-space:pre-wrap">{{ project.insights }}</p>{% endif %}
+        <div class="live-box" style="background:#111;border:1px solid #222;border-radius:16px;padding:20px;margin-top:20px">
+            <h3 style="font-size:16px">📊 Project Overview</h3>
+            <p style="color:#aaa;line-height:1.7;font-size:14px;margin-top:8px">{{ project.description or '' }}</p>
+            {% if project.insights %}
+            <h3 style="margin-top:20px;font-size:16px">💡 Key Insights</h3>
+            <div id="insightsContainer" style="margin-top:10px">
+                <!-- JS will format this into bullets -->
+                <div id="rawInsights" style="display:none">{{ project.insights }}</div>
+                <ul id="insightsList" class="insights-list"></ul>
+            </div>
+            {% endif %}
         </div>
-
-        <div style="background:#0a0a0f;border:1px solid #222;border-radius:16px;padding:20px;margin-top:20px">
-            <h3>📈 Interactive Dashboard — Like Excel</h3>
-            <p id="status" style="color:#00ff88;font-size:13px;margin:10px 0;padding:8px;background:#111;border-radius:6px">⏳ Waiting to load...</p>
-            <p id="adaptiveInfo" style="color:#888;font-size:12px"></p>
-            <div id="filterBar" style="display:none;gap:10px;flex-wrap:wrap;margin:15px 0;padding:12px;background:#111;border:1px solid #222;border-radius:12px"></div>
-            <div id="kpiGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin:20px 0"></div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px">
-                <div style="background:#111;border:1px solid #222;border-radius:12px;padding:15px"><canvas id="chart1"></canvas></div>
-                <div style="background:#111;border:1px solid #222;border-radius:12px;padding:15px"><canvas id="chart2"></canvas></div>
-                <div style="background:#111;border:1px solid #222;border-radius:12px;padding:15px;grid-column:1/-1"><canvas id="chart3"></canvas></div>
+        <div class="live-box" style="background:#0a0a0f;border:1px solid #222;border-radius:16px;padding:20px;margin-top:20px">
+            <h3 style="font-size:16px">📈 Interactive Dashboard — Like Excel</h3>
+            <p id="status" style="color:#00ff88;font-size:12px;margin:10px 0;padding:8px 10px;background:#111;border-radius:8px;border:1px solid #222">⏳ Loading dataset...</p>
+            
+            <!-- AUTO-DETECT BOX - NOW MOBILE RESPONSIVE -->
+            <div id="autoDetectBox" class="auto-detect-box" style="display:none">
+                <span style="font-size:11px;color:#888;margin-right:4px">Auto-detected:</span>
+                <div id="numericTags" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+                <div id="filterTags" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+            </div>
+            <p id="adaptiveInfo" style="color:#555;font-size:11px;margin-top:8px;display:none"></p>
+            
+            <div id="filterBar" class="filter-bar" style="display:none"></div>
+            <div id="kpiGrid" class="kpi-grid"></div>
+            <div class="charts-grid">
+                <div class="chart-box"><canvas id="chart1"></canvas></div>
+                <div class="chart-box"><canvas id="chart2"></canvas></div>
+                <div class="chart-box" style="grid-column:1/-1"><canvas id="chart3"></canvas></div>
             </div>
         </div>
-
         {% if project.dataset_url %}
-        <div style="background:#111;border:1px solid #222;border-radius:16px;padding:20px;margin-top:20px">
-            <h3>📂 Live Data View</h3>
-            <div id="liveData" style="padding:15px;color:#888;max-height:400px;overflow:auto;border:1px solid #222;border-radius:8px">Waiting for data...</div>
-            <a href="{{ project.dataset_url }}" download style="display:inline-block;margin-top:15px;background:#fff;color:#000;padding:8px 16px;border-radius:20px;text-decoration:none;font-weight:700;font-size:13px">Download Dataset</a>
+        <div class="live-box" style="background:#111;border:1px solid #222;border-radius:16px;padding:20px;margin-top:20px">
+            <h3 style="font-size:16px">📂 Live Data View (First 100 rows)</h3>
+            <div id="liveData" style="padding:12px;color:#888;max-height:400px;overflow:auto;border:1px solid #222;border-radius:10px;margin-top:10px;font-size:12px">Waiting...</div>
+            <a href="{{ project.dataset_url }}" download style="display:inline-block;margin-top:14px;background:#fff;color:#000;padding:10px 18px;border-radius:20px;text-decoration:none;font-weight:700;font-size:13px">Download Dataset</a>
         </div>
         {% endif %}
     </div>
-
-    <div id="lightbox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999;justify-content:center;align-items:center;padding:20px;cursor:zoom-out">
-        <span id="lightboxClose" style="position:absolute;top:20px;right:30px;color:#fff;font-size:40px;cursor:pointer">&times;</span>
-        <img id="lightboxImg" style="max-width:95%;max-height:95%;object-fit:contain">
+    <div id="lightbox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.96);z-index:9999;justify-content:center;align-items:center;padding:10px;cursor:zoom-out">
+        <span id="lightboxClose" style="position:absolute;top:15px;right:20px;color:#fff;font-size:36px;cursor:pointer">&times;</span>
+        <img id="lightboxImg" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:8px">
     </div>
-
     <div id="pageData" data-dataset-url="{{ project.dataset_url or '' }}" style="display:none"></div>
-
-    <!-- For favicon 404 -->
-    <link rel="icon" href="data:;base64,[STRIPPED]">
-
+    <script>
+      // Format insights into bullet points
+      (function(){
+        var rawEl=document.getElementById('rawInsights');
+        var listEl=document.getElementById('insightsList');
+        if(!rawEl || !listEl) return;
+        var text=rawEl.textContent.trim();
+        if(!text) return;
+        var lines=text.split(/\n+/).map(function(l){return l.trim();}).filter(Boolean);
+        lines.forEach(function(line){
+          // Remove existing bullet markers
+          var clean=line.replace(/^[\-\*•\d\.\)\s]+/, '').trim();
+          if(!clean) return;
+          var li=document.createElement('li');
+          // Bold first phrase if contains colon
+          if(clean.indexOf(':')>-1){
+            var parts=clean.split(':');
+            li.innerHTML='<strong>'+parts[0]+':</strong> '+parts.slice(1).join(':');
+          }else{
+            li.textContent=clean;
+          }
+          listEl.appendChild(li);
+        });
+      })();
+    </script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/analytics_detail.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='js/analytics_detail.js') }}?v=3"></script>
+    <script>
+      // Patch auto-detect to show mobile responsive tags
+      var origAnalyze=window.analyzeColumns;
+      // Override after JS loads
+      document.addEventListener('DOMContentLoaded',function(){
+        setTimeout(function(){
+          var box=document.getElementById('autoDetectBox');
+          var numericTags=document.getElementById('numericTags');
+          var filterTags=document.getElementById('filterTags');
+          if(window.numericCols && window.categoricalCols){
+            if(box) box.style.display='flex';
+            if(numericTags){
+              numericTags.innerHTML='';
+              (window.numericCols||[]).slice(0,4).forEach(function(col){
+                var span=document.createElement('span');
+                span.className='auto-detect-tag numeric';
+                span.textContent='📊 '+col;
+                numericTags.appendChild(span);
+              });
+            }
+            if(filterTags){
+              filterTags.innerHTML='';
+              (window.categoricalCols||[]).slice(0,5).forEach(function(c){
+                var name=c.name||c;
+                if(name==='_Quarter') name='Quarter';
+                var span=document.createElement('span');
+                span.className='auto-detect-tag filter';
+                span.textContent='🔍 '+name;
+                filterTags.appendChild(span);
+              });
+            }
+          }
+        },800);
+      });
+    </script>
 </body>
 </html>
